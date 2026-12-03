@@ -1,0 +1,9 @@
+{
+  "name": "alqasimmangement",
+  "private": true,
+  "scripts": {
+    "dev": "node start-dev.js",
+    "check:api": "node test-connection.js",
+    "build": "npm --prefix frontend run build"
+  }
+}

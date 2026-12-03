@@ -4,8 +4,8 @@ import { DEMO_STORAGE_KEY } from '../src/lib/demo/config.js';
 import { readFile } from 'node:fs/promises';
 
 globalThis.fetch = async url => {
-  assert.equal(url, '/documents/certificate.jpeg');
-  return new Response(await readFile(new URL('../public/documents/certificate.jpeg', import.meta.url)));
+  assert.equal(url, '/documents/demo-certificate.jpeg');
+  return new Response(await readFile(new URL('../public/documents/demo-certificate.jpeg', import.meta.url)));
 };
 
 const storage = new Map();

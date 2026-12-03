@@ -23,7 +23,7 @@ filters, pagination, adding and editing records, enrollment, fee payments,
 completion status and sample PDF downloads. Each visitor's changes stay in their
 browser's local storage. **Reset demo data** restores the JSON sample records.
 No API server, database or real email is used. The certificate preview and PDF use
-the original academy artwork copied from the Laravel management system. Voucher
+the management system's certificate layout rebranded as Demo Academy. Voucher
 PDFs include student and office copies on A4 landscape, with discounts, net fees,
 payments and remaining balances. Student and payment details remain fictional.
 

@@ -1,14 +1,14 @@
 {
-  "activeAcademyId": "global-english-computer",
+  "activeAcademyId": "demo-academy",
   "academies": {
-    "global-english-computer": {
-      "academyName": "The Global English & Computer Academy",
-      "shortName": "Global Academy",
+    "demo-academy": {
+      "academyName": "Demo Academy",
+      "shortName": "Demo Academy",
       "logo": "",
       "themeColor": "#6d28d9",
       "themeMode": "light",
       "portalTitle": "Academy Management System",
-      "supportEmail": "info@globalacademy.com.pk"
+      "supportEmail": "demo@example.com"
     }
   }
 }

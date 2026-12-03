@@ -1,6 +1,7 @@
 import academyConfig from '../../config/academy.json' with { type: 'json' };
 import {
   CERTIFICATE_SIZE,
+  CERTIFICATE_IMAGE_SIZE,
   CERTIFICATE_TEMPLATE_URL,
   certificateFields,
   documentDate,
@@ -31,7 +32,7 @@ function pdfBlob(content, width, height, image) {
   if (image)
     objects.push([
       encode(
-        `<< /Type /XObject /Subtype /Image /Width ${CERTIFICATE_SIZE.width} /Height ${CERTIFICATE_SIZE.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\nstream\n`
+        `<< /Type /XObject /Subtype /Image /Width ${CERTIFICATE_IMAGE_SIZE.width} /Height ${CERTIFICATE_IMAGE_SIZE.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\nstream\n`
       ),
       image,
       encode('\nendstream')

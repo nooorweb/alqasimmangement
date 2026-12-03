@@ -1,4 +1,5 @@
-export const CERTIFICATE_TEMPLATE_URL = '/documents/certificate.jpeg';
+export const CERTIFICATE_TEMPLATE_URL = '/documents/demo-certificate.jpeg';
+export const CERTIFICATE_IMAGE_SIZE = { width: 1054, height: 1492 };
 export const CERTIFICATE_SIZE = { width: 2480, height: 3508 };
 export const money = (value) =>
   `PKR ${Number(value || 0).toLocaleString('en-PK', { maximumFractionDigits: 0 })}`;

@@ -1,6 +1,7 @@
 "use client";
 import { API_BASE_URL, DEMO_MODE } from '../lib/api';
 import { CERTIFICATE_SIZE, CERTIFICATE_TEMPLATE_URL, certificateFields } from '../lib/documents';
+import { activeAcademy } from '../config/academy';
 
 const CertificatePreview = ({ data }) => {
   if (!data) {
@@ -13,7 +14,7 @@ const CertificatePreview = ({ data }) => {
     return (
       <figure className="mx-auto max-w-xl">
         <div className="relative overflow-hidden bg-white shadow-lg" style={{ aspectRatio: '2480 / 3508', containerType: 'inline-size', fontFamily: 'Arial, sans-serif' }}>
-          <img src={CERTIFICATE_TEMPLATE_URL} alt="Global Academy original course completion certificate" className="absolute inset-0 h-full w-full" />
+          <img src={CERTIFICATE_TEMPLATE_URL} alt={`${activeAcademy.shortName} course completion certificate`} className="absolute inset-0 h-full w-full" />
           {certificateFields(data).map(field => (
             <span key={field.key} className="absolute whitespace-nowrap text-[#172940]" style={{
               left: `${field.x / CERTIFICATE_SIZE.width * 100}%`, top: `${(field.y - field.size * 0.8) / CERTIFICATE_SIZE.height * 100}%`,
@@ -22,7 +23,7 @@ const CertificatePreview = ({ data }) => {
             }}>{field.text}</span>
           ))}
         </div>
-        <figcaption className="mt-3 text-center text-xs text-gray-500">Original academy certificate design · Fictional student details for client preview</figcaption>
+        <figcaption className="mt-3 text-center text-xs text-gray-500">Demo Academy certificate · Fictional student details for client preview</figcaption>
       </figure>
     );
   }

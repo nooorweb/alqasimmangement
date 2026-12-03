@@ -43,6 +43,8 @@ test('voucher PDF includes both copies, discount, and installment totals', async
   const pdf = receiptPdf(receipt);
   const content = checkPdf(Buffer.from(await pdf.arrayBuffer()));
   assert.equal(pdf.type, 'application/pdf');
+  assert.match(content, /DEMO ACADEMY/);
+  assert.doesNotMatch(content, /GLOBAL.*ACADEMY/i);
   assert.match(content, /MediaBox \[0 0 841\.89 595\.28\]/);
   for (const label of [
     'STUDENT COPY',
@@ -58,10 +60,10 @@ test('voucher PDF includes both copies, discount, and installment totals', async
   assert.equal((content.match(/PAID THIS RECEIPT/g) || []).length, 2);
 });
 
-test('certificate PDF embeds the exact original artwork and populated fields', async () => {
-  const artwork = await readFile(new URL('../public/documents/certificate.jpeg', import.meta.url));
+test('certificate PDF embeds the Demo Academy artwork and populated fields', async () => {
+  const artwork = await readFile(new URL('../public/documents/demo-certificate.jpeg', import.meta.url));
   globalThis.fetch = async (url) => {
-    assert.equal(url, '/documents/certificate.jpeg');
+    assert.equal(url, '/documents/demo-certificate.jpeg');
     return new Response(artwork);
   };
   const certificate = {

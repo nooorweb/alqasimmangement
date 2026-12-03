@@ -1,4 +1,6 @@
 {
+  "buildCommand": "npm run build:demo",
+  "outputDirectory": "dist",
   "routes": [
     {
       "handle": "filesystem"

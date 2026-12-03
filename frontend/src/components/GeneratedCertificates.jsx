@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { certificatesAPI, API_BASE_URL } from '../lib/api';
+import { certificatesAPI } from '../lib/api';
 import toast from 'react-hot-toast';
 import {
   Award
@@ -168,12 +168,7 @@ const GeneratedCertificates = () => {
                             Preview
                           </button>
                           <button
-                            onClick={() =>
-                              window.open(
-                                `${API_BASE_URL}/certificates/download/${cert.certificate_number}.pdf`,
-                                "_blank"
-                              )
-                            }
+                            onClick={() => certificatesAPI.downloadBlob(cert.certificate_number).catch(() => toast.error('Unable to download certificate'))}
                             className="btn-primary text-sm p-2"
                             title="Download Certificate"
                           >
@@ -265,16 +260,16 @@ const GeneratedCertificates = () => {
               <CertificatePreview data={previewCertificateData} />
             </div>
             <div className="p-4 border-t flex justify-end">
-              <a
-                href={`${API_BASE_URL}/certificates/download/${previewCertificateData.certificate_number}.pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
                 className="btn-primary flex items-center text-sm mr-2"
-                onClick={() => setShowPreviewModal(false)}
+                onClick={() => {
+                  certificatesAPI.downloadBlob(previewCertificateData.certificate_number).catch(() => toast.error('Unable to download certificate'));
+                }}
                 aria-label={`Download certificate for ${previewCertificateData.student_name}`}
               >
                 Download Certificate
-              </a>
+              </button>
               <button
                 onClick={() => setShowPreviewModal(false)}
                 className="btn-secondary flex items-center text-sm"

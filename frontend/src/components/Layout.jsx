@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import AcademyMark from './ui/AcademyMark';
+import { DEMO_MODE } from '../lib/api';
+import { resetDemo } from '../lib/demo/config';
 import {
   Home,
   Users,
@@ -160,15 +162,17 @@ const Layout = ({ children }) => {
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="btn-sidebar"
-              title="Logout"
-              aria-label="Logout"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
+            {!DEMO_MODE && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="btn-sidebar"
+                title="Logout"
+                aria-label="Logout"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -223,6 +227,12 @@ const Layout = ({ children }) => {
 
         <main className="custom-scrollbar flex-1 overflow-y-auto bg-secondary-50 focus:outline-none dark:bg-secondary-900">
           <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            {DEMO_MODE && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900 dark:border-primary-800 dark:bg-primary-900/30 dark:text-primary-100">
+                <p><strong>Demo preview</strong> · Fictional data. Changes are saved only in this browser.</p>
+                <button type="button" className="btn-secondary text-xs" onClick={resetDemo}>Reset demo data</button>
+              </div>
+            )}
             <div className="animate-fade-in">{children}</div>
           </div>
         </main>

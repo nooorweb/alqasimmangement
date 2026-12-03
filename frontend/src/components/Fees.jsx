@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { feesAPI, enrollmentsAPI, API_BASE_URL } from '../lib/api';
+import { feesAPI, enrollmentsAPI, API_BASE_URL, DEMO_MODE } from '../lib/api';
 import toast from 'react-hot-toast';
 import {
   Plus,
@@ -325,6 +325,10 @@ const Fees = () => {
   };
 
   const handleViewReceipt = (payment) => {
+    if (DEMO_MODE) {
+      navigate('/receipts');
+      return;
+    }
     if (payment?.id) {
       window.open(`${API_BASE_URL}/receipts/${payment.id}/pdf`, '_blank');
     } else {

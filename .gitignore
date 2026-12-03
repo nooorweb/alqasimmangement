@@ -8,6 +8,7 @@ build/
 .env
 .env.*
 !.env.example
+!frontend/.env.demo
 auth.json
 
 # Runtime data and local databases

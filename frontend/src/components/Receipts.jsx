@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { receiptsAPI, enrollmentsAPI, API_BASE_URL } from '../lib/api';
+import { receiptsAPI, enrollmentsAPI, API_BASE_URL, DEMO_MODE } from '../lib/api';
 import PageHeader from './ui/PageHeader';
 import toast from 'react-hot-toast';
 import {
@@ -156,6 +156,10 @@ const Receipts = () => {
       toast.success('Receipt PDF downloaded successfully', { id: 'pdf-toast' });
     } catch (error) {
       console.error('Download error:', error);
+      if (DEMO_MODE) {
+        toast.error('Unable to download this demo receipt.', { id: 'pdf-toast' });
+        return;
+      }
       // Fallback: direct window.open
       window.open(`${API_BASE_URL}/receipts/${receipt.id}/pdf`, '_blank');
       toast.dismiss('pdf-toast');

@@ -55,6 +55,7 @@ const Enrollments = () => {
       const params = {
         page: currentPage,
         limit: 10,
+        search: searchTerm || undefined,
         student_id: selectedStudent || undefined,
         course_id: selectedCourse || undefined,
         status: selectedStatus || undefined

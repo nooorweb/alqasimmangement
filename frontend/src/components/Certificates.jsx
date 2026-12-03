@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { certificatesAPI, API_BASE_URL } from '../lib/api';
+import { certificatesAPI } from '../lib/api';
 import toast from 'react-hot-toast';
 import { Award } from 'lucide-react';
 import CertificatePreview from './certificate-preview';
@@ -200,16 +200,16 @@ const Certificates = () => {
               <CertificatePreview data={previewCertificateData} />
             </div>
             <div className="flex justify-end gap-2 border-t border-gray-200 p-4 dark:border-secondary-800">
-              <a
-                href={`${API_BASE_URL}/certificates/download/${previewCertificateData.certificate_number}.pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
                 className="btn-primary"
-                onClick={() => setShowPreviewModal(false)}
+                onClick={() => {
+                  certificatesAPI.downloadBlob(previewCertificateData.certificate_number).catch(() => toast.error('Unable to download certificate'));
+                }}
                 aria-label={`Download certificate for ${previewCertificateData.student_name}`}
               >
                 Download Certificate
-              </a>
+              </button>
               <button type="button" onClick={() => setShowPreviewModal(false)} className="btn-secondary">
                 Close
               </button>

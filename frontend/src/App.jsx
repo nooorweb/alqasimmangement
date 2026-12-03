@@ -16,6 +16,7 @@ import GeneratedCertificates from './components/GeneratedCertificates'; // New i
 import EmailTest from './components/EmailTest';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import { DEMO_MODE } from './lib/api';
 
 const Home = () => {
   const { isAuthenticated } = useAuth();
@@ -30,7 +31,7 @@ function App() {
           <div className="App">
             <Toaster position="top-right" />
             <Routes>
-               <Route path="/login" element={<Login />} />
+              <Route path="/login" element={DEMO_MODE ? <Navigate to="/dashboard" replace /> : <Login />} />
               <Route path="/" element={<Home />} />
               <Route
                 path="/dashboard"

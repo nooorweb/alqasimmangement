@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+
 const normalizeApiBaseUrl = (url) => {
   const fallbackUrl = 'http://localhost:8000/api';
   const trimmedUrl = (url || fallbackUrl).trim().replace(/\/+$/, '');
@@ -12,6 +14,7 @@ const bypassAuth = import.meta.env.VITE_BYPASS_HOME_AUTH === 'true';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  ...(DEMO_MODE && { adapter: async (config) => (await import('./demo/adapter.js')).demoAdapter(config) }),
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -24,7 +27,7 @@ api.interceptors.request.use(
     config.headers = config.headers || {};
     config.headers['Accept'] = 'application/json';
 
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem(DEMO_MODE ? 'demo-token' : 'token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -55,7 +58,7 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response?.status === 401) {
+    if (!DEMO_MODE && error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
 
@@ -153,7 +156,7 @@ export const certificatesAPI = {
 // Verification API (public - no auth required)
 export const verificationAPI = {
   verifyStudent: (enrollmentNumber) =>
-    axios.get(`${API_BASE_URL}/verify/${enrollmentNumber}`),
+    DEMO_MODE ? api.get(`/verify/${enrollmentNumber}`) : axios.get(`${API_BASE_URL}/verify/${enrollmentNumber}`),
 };
 
 // Fee Receipts API

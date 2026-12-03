@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import ReceiptVoucher from './ReceiptVoucher';
+import documentStyles from '../styles/documents.css?inline';
 import { receiptsAPI, enrollmentsAPI, API_BASE_URL, DEMO_MODE } from '../lib/api';
 import PageHeader from './ui/PageHeader';
 import toast from 'react-hot-toast';
@@ -6,23 +9,16 @@ import {
   Receipt,
   Plus,
   Search,
-  Filter,
   Eye,
   Download,
   Printer,
-  X,
-  CreditCard,
-  DollarSign,
-  User,
-  BookOpen,
-  Calendar,
-  CheckCircle,
-  Clock,
-  AlertCircle
+  X
 } from 'lucide-react';
 import { activeAcademy } from '../config/academy';
 
 const Receipts = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const enrollmentFilter = searchParams.get('enrollment_id');
   const [receipts, setReceipts] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +47,7 @@ const Receipts = () => {
   useEffect(() => {
     fetchReceipts();
     fetchEnrollments();
-  }, [currentPage, searchTerm, statusFilter]);
+  }, [currentPage, searchTerm, statusFilter, enrollmentFilter]);
 
   const fetchReceipts = async () => {
     try {
@@ -59,6 +55,7 @@ const Receipts = () => {
       const params = {
         page: currentPage,
         limit: 10,
+        enrollment_id: enrollmentFilter || undefined,
         search: searchTerm || undefined,
         status: statusFilter || undefined
       };
@@ -171,28 +168,16 @@ const Receipts = () => {
     if (!printContent) return;
 
     const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Allow pop-ups to print your voucher.');
+      return;
+    }
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
           <title>${selectedReceipt?.receipt_number || 'Fee Receipt'} - ${activeAcademy.shortName}</title>
-          <style>
-            @page { size: A4 landscape; margin: 10mm; }
-            body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 10px; color: #1e293b; background: #fff; }
-            .receipt-grid { display: flex; gap: 20px; }
-            .voucher-box { flex: 1; border: 2px dashed #94a3b8; border-radius: 8px; padding: 16px; background: #fafafa; }
-            .voucher-header { display: flex; justify-content: space-between; border-bottom: 2px solid #6d28d9; padding-bottom: 10px; margin-bottom: 12px; }
-            .voucher-title { font-size: 16px; font-weight: bold; color: #6d28d9; }
-            .badge-copy { font-size: 10px; text-transform: uppercase; background: #ede9fe; color: #6d28d9; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-            th, td { padding: 6px 8px; text-align: left; }
-            .amount-table { margin-top: 12px; border: 1px solid #cbd5e1; }
-            .amount-table th { background: #f1f5f9; border-bottom: 1px solid #cbd5e1; }
-            .amount-table td { border-bottom: 1px solid #e2e8f0; }
-            .highlight-row { font-weight: bold; background: #f8fafc; font-size: 13px; }
-            .footer-stamps { margin-top: 24px; display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
-            .stamp-line { border-top: 1px solid #94a3b8; width: 140px; text-align: center; padding-top: 4px; }
-          </style>
+          <style>${documentStyles}</style>
         </head>
         <body>
           ${printContent.innerHTML}
@@ -221,6 +206,12 @@ const Receipts = () => {
         </button>
       </div>
 
+      {enrollmentFilter && (
+        <div className="flex items-center justify-between rounded-xl border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-primary-800 dark:border-primary-800 dark:bg-primary-900/30 dark:text-primary-100">
+          <span>Showing vouchers for the selected student</span>
+          <button type="button" className="font-semibold underline" onClick={() => { setSearchParams({}); setCurrentPage(1); }}>Show all vouchers</button>
+        </div>
+      )}
       {/* Filter / Search Bar */}
       <div className="card p-4">
         <div className="flex flex-wrap gap-4 items-center">
@@ -386,7 +377,7 @@ const Receipts = () => {
       {showGenerateModal && (
         <div className="modal-overlay">
           <div className="modal-content max-w-lg">
-            <div className="flex items-center justify-between border-b border-gray-200 dark:border-secondary-800 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-secondary-800 p-4">
               <h2 className="text-lg font-semibold text-gray-950 dark:text-white flex items-center gap-2">
                 <Receipt className="h-5 w-5 text-primary-600" />
                 Generate Fee Receipt / Voucher
@@ -521,8 +512,8 @@ const Receipts = () => {
       {/* Styled Dual-Slip Receipt Preview Modal */}
       {showPreviewModal && selectedReceipt && (
         <div className="modal-overlay">
-          <div className="modal-content max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-gray-200 dark:border-secondary-800 p-4">
+          <div className="modal-content max-w-6xl max-h-[90vh] overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-secondary-800 p-4">
               <h2 className="text-lg font-semibold text-gray-950 dark:text-white flex items-center gap-2">
                 <Receipt className="h-5 w-5 text-primary-600" />
                 Receipt #{selectedReceipt.receipt_number || selectedReceipt.id}
@@ -547,6 +538,7 @@ const Receipts = () => {
                 <button
                   type="button"
                   onClick={() => setShowPreviewModal(false)}
+                  aria-label="Close voucher preview"
                   className="btn-icon"
                 >
                   <X className="h-5 w-5" />
@@ -554,181 +546,8 @@ const Receipts = () => {
               </div>
             </div>
 
-            {/* Printable Receipt Layout (Dual Copies: Student Copy & Office Copy) */}
-            <div id="printable-receipt" className="p-6 bg-slate-50 dark:bg-secondary-950">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* ── Copy 1: Student Copy ── */}
-                <div className="border-2 border-dashed border-primary-200 dark:border-secondary-700 bg-white dark:bg-secondary-900 rounded-xl p-5 shadow-sm">
-                  <div className="flex justify-between items-start border-b border-primary-100 dark:border-secondary-800 pb-3 mb-3">
-                    <div>
-                      <h3 className="font-bold text-primary-700 dark:text-primary-400 text-base leading-tight">
-                        {activeAcademy.academyName}
-                      </h3>
-                      <p className="text-xs text-gray-500 dark:text-secondary-400">{activeAcademy.portalTitle}</p>
-                    </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider bg-primary-100 dark:bg-primary-900/50 text-primary-700 dark:text-primary-300 px-2 py-0.5 rounded">
-                      Student Copy
-                    </span>
-                  </div>
-
-                  <div className="text-xs space-y-1.5 text-gray-700 dark:text-secondary-300">
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Receipt No:</span>
-                      <span className="font-mono font-bold text-primary-600">{selectedReceipt.receipt_number || `RCP-${selectedReceipt.id}`}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Date:</span>
-                      <span>{selectedReceipt.payment_date ? new Date(selectedReceipt.payment_date).toLocaleDateString() : '-'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Student Name:</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">{selectedReceipt.student_name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Enrollment No:</span>
-                      <span className="font-mono">{selectedReceipt.enrollment_number}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Course / Class:</span>
-                      <span className="font-semibold">{selectedReceipt.course_name}</span>
-                    </div>
-                    {selectedReceipt.batch_name && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-500">Batch:</span>
-                        <span>{selectedReceipt.batch_name}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 border border-gray-200 dark:border-secondary-800 rounded-lg overflow-hidden text-xs">
-                    <table className="w-full">
-                      <thead className="bg-gray-100 dark:bg-secondary-800 text-gray-700 dark:text-secondary-200">
-                        <tr>
-                          <th className="p-2 text-left">Description</th>
-                          <th className="p-2 text-right">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-secondary-800">
-                        <tr>
-                          <td className="p-2">Course Total Fee</td>
-                          <td className="p-2 text-right">Rs {Number(selectedReceipt.total_course_fee || 0).toLocaleString()}</td>
-                        </tr>
-                        {Number(selectedReceipt.discount || 0) > 0 && (
-                          <tr className="text-amber-600 dark:text-amber-400">
-                            <td className="p-2">Special Discount</td>
-                            <td className="p-2 text-right">- Rs {Number(selectedReceipt.discount).toLocaleString()}</td>
-                          </tr>
-                        )}
-                        <tr className="font-bold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400">
-                          <td className="p-2">Amount Paid (This Slip)</td>
-                          <td className="p-2 text-right">Rs {Number(selectedReceipt.amount_paid || 0).toLocaleString()}</td>
-                        </tr>
-                        <tr className="font-semibold text-gray-700 dark:text-secondary-200">
-                          <td className="p-2">Remaining Balance</td>
-                          <td className="p-2 text-right">Rs {Number(selectedReceipt.remaining_balance || 0).toLocaleString()}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="mt-6 flex justify-between items-end text-[10px] text-gray-500 pt-4 border-t border-gray-100 dark:border-secondary-800">
-                    <div>
-                      <p>Payment: <span className="capitalize font-semibold">{String(selectedReceipt.payment_method || 'cash')}</span></p>
-                      <p>Received By: {selectedReceipt.received_by || 'Cashier'}</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="w-24 border-b border-gray-400 mb-1" />
-                      <p>Authorized Stamp / Sign</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Copy 2: Office Copy ── */}
-                <div className="border-2 border-dashed border-gray-300 dark:border-secondary-700 bg-white dark:bg-secondary-900 rounded-xl p-5 shadow-sm">
-                  <div className="flex justify-between items-start border-b border-gray-200 dark:border-secondary-800 pb-3 mb-3">
-                    <div>
-                      <h3 className="font-bold text-gray-800 dark:text-gray-200 text-base leading-tight">
-                        {activeAcademy.academyName}
-                      </h3>
-                      <p className="text-xs text-gray-500 dark:text-secondary-400">{activeAcademy.portalTitle}</p>
-                    </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider bg-gray-100 dark:bg-secondary-800 text-gray-700 dark:text-gray-300 px-2 py-0.5 rounded">
-                      Office Copy
-                    </span>
-                  </div>
-
-                  <div className="text-xs space-y-1.5 text-gray-700 dark:text-secondary-300">
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Receipt No:</span>
-                      <span className="font-mono font-bold text-primary-600">{selectedReceipt.receipt_number || `RCP-${selectedReceipt.id}`}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Date:</span>
-                      <span>{selectedReceipt.payment_date ? new Date(selectedReceipt.payment_date).toLocaleDateString() : '-'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Student Name:</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">{selectedReceipt.student_name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Enrollment No:</span>
-                      <span className="font-mono">{selectedReceipt.enrollment_number}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Course / Class:</span>
-                      <span className="font-semibold">{selectedReceipt.course_name}</span>
-                    </div>
-                    {selectedReceipt.batch_name && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-500">Batch:</span>
-                        <span>{selectedReceipt.batch_name}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 border border-gray-200 dark:border-secondary-800 rounded-lg overflow-hidden text-xs">
-                    <table className="w-full">
-                      <thead className="bg-gray-100 dark:bg-secondary-800 text-gray-700 dark:text-secondary-200">
-                        <tr>
-                          <th className="p-2 text-left">Description</th>
-                          <th className="p-2 text-right">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-secondary-800">
-                        <tr>
-                          <td className="p-2">Course Total Fee</td>
-                          <td className="p-2 text-right">Rs {Number(selectedReceipt.total_course_fee || 0).toLocaleString()}</td>
-                        </tr>
-                        {Number(selectedReceipt.discount || 0) > 0 && (
-                          <tr className="text-amber-600 dark:text-amber-400">
-                            <td className="p-2">Special Discount</td>
-                            <td className="p-2 text-right">- Rs {Number(selectedReceipt.discount).toLocaleString()}</td>
-                          </tr>
-                        )}
-                        <tr className="font-bold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400">
-                          <td className="p-2">Amount Paid (This Slip)</td>
-                          <td className="p-2 text-right">Rs {Number(selectedReceipt.amount_paid || 0).toLocaleString()}</td>
-                        </tr>
-                        <tr className="font-semibold text-gray-700 dark:text-secondary-200">
-                          <td className="p-2">Remaining Balance</td>
-                          <td className="p-2 text-right">Rs {Number(selectedReceipt.remaining_balance || 0).toLocaleString()}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="mt-6 flex justify-between items-end text-[10px] text-gray-500 pt-4 border-t border-gray-100 dark:border-secondary-800">
-                    <div>
-                      <p>Payment: <span className="capitalize font-semibold">{String(selectedReceipt.payment_method || 'cash')}</span></p>
-                      <p>Cashier Sign: __________________</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="w-24 border-b border-gray-400 mb-1" />
-                      <p>Accounts Officer Stamp</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div id="printable-receipt" className="bg-slate-50 p-4 sm:p-6">
+              <ReceiptVoucher receipt={selectedReceipt} />
             </div>
           </div>
         </div>

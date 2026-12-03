@@ -1,6 +1,6 @@
 import seed from './data.json' with { type: 'json' };
 import { DEMO_CREDENTIALS, DEMO_STORAGE_KEY } from './config.js';
-import { samplePdf } from './pdf.js';
+import { certificatePdf, receiptPdf } from './pdf.js';
 
 let database;
 const clone = value => structuredClone(value);
@@ -235,7 +235,7 @@ function handle(config) {
     const receipt = database.receipts.find(row => String(row.id) === id);
     if (!receipt) fail('Receipt not found.', 404);
     const view = receiptView(receipt);
-    if (action === 'pdf') return samplePdf('Al Qasim - Sample Fee Receipt', [view.receipt_number, `Student: ${view.student_name}`, `Course: ${view.course_title}`, `Amount paid: PKR ${view.amount_paid}`, `Remaining: PKR ${view.remaining_balance}`, `Date: ${view.payment_date}`]);
+    if (action === 'pdf') return receiptPdf(view);
     return view;
   }
 
@@ -255,9 +255,8 @@ function handle(config) {
     if (id === 'download') {
       const certificate = database.certificates.find(row => `${row.certificate_number}.pdf` === action);
       if (!certificate) fail('Certificate not found.', 404);
-      certificate.status = 'downloaded';
       const view = certificateView(certificate);
-      return samplePdf('Al Qasim - Sample Certificate', [view.certificate_number, `Student: ${view.student_name}`, `Guardian: ${view.father_name}`, `Course: ${view.course_title}`, `Issued: ${view.issued_date}`]);
+      return certificatePdf(view).then(pdf => { certificate.status = 'downloaded'; return pdf; });
     }
     return list(id === 'generated' ? database.certificates.map(certificateView) : database.enrollments.filter(row => row.status === 'completed').map(enrollmentView), 'certificates', params);
   }
@@ -268,12 +267,14 @@ export async function demoAdapter(config) {
   // Roll back failed mutations so validation errors never leave partial demo records.
   loadDatabase();
   const before = clone(database);
+  let result;
   try {
-    const data = handle(config);
-    save();
-    return { data: data instanceof Blob ? data : clone(data), status: 200, statusText: 'OK', headers: {}, config };
+    result = handle(config);
   } catch (error) {
     database = before;
     throw error;
   }
+  const data = await result;
+  save();
+  return { data: data instanceof Blob ? data : clone(data), status: 200, statusText: 'OK', headers: {}, config };
 }

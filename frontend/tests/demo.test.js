@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEMO_STORAGE_KEY } from '../src/lib/demo/config.js';
+import { readFile } from 'node:fs/promises';
+
+globalThis.fetch = async url => {
+  assert.equal(url, '/documents/certificate.jpeg');
+  return new Response(await readFile(new URL('../public/documents/certificate.jpeg', import.meta.url)));
+};
 
 const storage = new Map();
 globalThis.localStorage = {
@@ -47,7 +53,8 @@ test('JSON demo supports the client walkthrough without an API server', async ()
   const pdf = await request('get', `/receipts/${generated.receipt.id}/pdf`);
   assert.equal(pdf.type, 'application/pdf');
   assert.match(await pdf.text(), /^%PDF-1\.4/);
-  assert.match(await pdf.text(), /DEMO SAMPLE/);
+  assert.match(await pdf.text(), /STUDENT COPY/);
+  assert.match(await pdf.text(), /OFFICE COPY/);
   history = await request('get', `/fees/enrollment/${applicant.id}`);
   assert.equal(history.fees.length, 2);
   assert.equal(history.fees.reduce((sum, fee) => sum + fee.amount_paid, 0), 10000);

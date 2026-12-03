@@ -1,19 +1,19 @@
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
+import PageHeader from './ui/PageHeader';
+import { money, documentDate } from '../lib/documents';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { feesAPI, enrollmentsAPI, API_BASE_URL, DEMO_MODE } from '../lib/api';
+import { feesAPI, enrollmentsAPI } from '../lib/api';
 import toast from 'react-hot-toast';
 import {
   Plus,
   Search,
-  Filter,
   Edit,
   Trash2,
   DollarSign,
   CreditCard,
   Calendar,
   User,
-  BookOpen,
   ChevronDown,
   ChevronRight,
   History,
@@ -22,7 +22,7 @@ import {
 
 const Fees = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, loading } = useAuth();
+  const { loading } = useAuth();
   const [fees, setFees] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [loadingFees, setLoadingFees] = useState(true);
@@ -39,7 +39,7 @@ const Fees = () => {
   const [expandedStudents, setExpandedStudents] = useState({});
   const [studentPaymentHistory, setStudentPaymentHistory] = useState({});
   const [loadingHistory, setLoadingHistory] = useState({});
-  
+
   const [formData, setFormData] = useState({
     enrollment_id: '',
     amount_paid: '',
@@ -63,10 +63,10 @@ const Fees = () => {
         enrollment_id: selectedEnrollment || undefined,
         payment_status: selectedStatus || undefined
       };
-      
+
       const response = await feesAPI.getAll(params);
       console.log('Fees API Response:', response.data);
-      
+
       // Handle different response structures
       if (response.data.fees) {
         setFees(response.data.fees);
@@ -100,32 +100,32 @@ const Fees = () => {
 
   const fetchStudentPaymentHistory = async (enrollmentId, studentName) => {
     try {
-      setLoadingHistory(prev => ({ ...prev, [enrollmentId]: true }));
+      setLoadingHistory((prev) => ({ ...prev, [enrollmentId]: true }));
       const response = await feesAPI.getByEnrollment(enrollmentId);
-      setStudentPaymentHistory(prev => ({
+      setStudentPaymentHistory((prev) => ({
         ...prev,
         [enrollmentId]: response.data.fees || []
       }));
     } catch (error) {
       console.error('Error fetching payment history:', error);
       toast.error('Error fetching payment history');
-      setStudentPaymentHistory(prev => ({
+      setStudentPaymentHistory((prev) => ({
         ...prev,
         [enrollmentId]: []
       }));
     } finally {
-      setLoadingHistory(prev => ({ ...prev, [enrollmentId]: false }));
+      setLoadingHistory((prev) => ({ ...prev, [enrollmentId]: false }));
     }
   };
 
   const toggleStudentExpansion = async (enrollmentId, studentName) => {
     const isExpanded = expandedStudents[enrollmentId];
-    
+
     if (!isExpanded && !studentPaymentHistory[enrollmentId]) {
       await fetchStudentPaymentHistory(enrollmentId, studentName);
     }
-    
-    setExpandedStudents(prev => ({
+
+    setExpandedStudents((prev) => ({
       ...prev,
       [enrollmentId]: !isExpanded
     }));
@@ -134,10 +134,10 @@ const Fees = () => {
   // Group fees by student enrollment to show summaries
   const getStudentFeeSummaries = () => {
     const summaries = {};
-    
-    fees.forEach(fee => {
+
+    fees.forEach((fee) => {
       const key = fee.enrollment_id;
-      
+
       if (!summaries[key]) {
         summaries[key] = {
           enrollment_id: fee.enrollment_id,
@@ -151,12 +151,12 @@ const Fees = () => {
           payment_history: []
         };
       }
-      
+
       // Sum up all payments for this student
       summaries[key].total_paid += parseFloat(fee.amount_paid || 0);
       summaries[key].payment_history.push(fee);
     });
-    
+
     return Object.values(summaries);
   };
 
@@ -165,50 +165,63 @@ const Fees = () => {
     try {
       // Round amount to whole number
       const roundedAmount = Math.round(parseFloat(formData.amount_paid) || 0);
-      
+      if (roundedAmount <= 0) {
+        toast.error('Enter a payment greater than zero.');
+        return;
+      }
+
       // Get the enrollment details to calculate remaining fee
-      const enrollment = enrollments.find(e => e.id === parseInt(formData.enrollment_id));
+      const enrollment = enrollments.find((e) => e.id === parseInt(formData.enrollment_id));
       const totalFee = enrollment?.course_fee || selectedCourse?.course_fee || 0;
-      
+
       // Check if this is a new payment (not editing existing)
       if (!editingFee && !showPaymentModal) {
         // For new payments, check if the amount would exceed the course fee
         if (roundedAmount > totalFee) {
-          toast.error(`Cannot add payment: Amount (PKR ${roundedAmount.toLocaleString()}) exceeds course fee (PKR ${totalFee.toLocaleString()}).`);
+          toast.error(
+            `Cannot add payment: Amount (PKR ${roundedAmount.toLocaleString()}) exceeds course fee (PKR ${totalFee.toLocaleString()}).`
+          );
           return;
         }
-        
+
         // Check if there are existing payments that would make total exceed course fee after discount
-        const existingPayments = fees.filter(fee => fee.enrollment_id === parseInt(formData.enrollment_id));
+        const existingPayments = fees.filter((fee) => fee.enrollment_id === parseInt(formData.enrollment_id));
         const firstFee = existingPayments[0];
         const discount = parseFloat(firstFee?.discount || 0);
-        const totalPaidSoFar = existingPayments.reduce((sum, fee) => sum + parseFloat(fee.amount_paid || 0), 0);
+        const totalPaidSoFar = existingPayments.reduce(
+          (sum, fee) => sum + parseFloat(fee.amount_paid || 0),
+          0
+        );
         const newTotalPaid = totalPaidSoFar + roundedAmount;
         const amountAfterDiscount = totalFee - discount;
-        
+
         if (newTotalPaid > amountAfterDiscount) {
-          toast.error(`Cannot add payment: This would make total paid (PKR ${newTotalPaid.toLocaleString()}) exceed discounted fee (PKR ${amountAfterDiscount.toLocaleString()}). Remaining balance: PKR ${Math.max(0, amountAfterDiscount - totalPaidSoFar).toLocaleString()}`);
+          toast.error(
+            `Cannot add payment: This would make total paid (PKR ${newTotalPaid.toLocaleString()}) exceed discounted fee (PKR ${amountAfterDiscount.toLocaleString()}). Remaining balance: PKR ${Math.max(0, amountAfterDiscount - totalPaidSoFar).toLocaleString()}`
+          );
           return;
         }
       }
-      
+
       let feeData;
-      
+
       if (showPaymentModal && selectedFee) {
         // For additional payments, calculate new total paid and remaining
         const currentPaid = selectedFee.amount_paid || 0;
         const discount = parseFloat(selectedFee.discount || 0);
         const newTotalPaid = currentPaid + roundedAmount;
         const amountAfterDiscount = totalFee - discount;
-        
+
         // Check if additional payment would exceed course fee after discount
         if (newTotalPaid > amountAfterDiscount) {
-          toast.error(`Cannot add payment: This would make total paid (PKR ${newTotalPaid.toLocaleString()}) exceed discounted fee (PKR ${amountAfterDiscount.toLocaleString()}). Maximum additional amount: PKR ${Math.max(0, amountAfterDiscount - currentPaid).toLocaleString()}`);
+          toast.error(
+            `Cannot add payment: This would make total paid (PKR ${newTotalPaid.toLocaleString()}) exceed discounted fee (PKR ${amountAfterDiscount.toLocaleString()}). Maximum additional amount: PKR ${Math.max(0, amountAfterDiscount - currentPaid).toLocaleString()}`
+          );
           return;
         }
-        
+
         const remainingFee = Math.max(0, amountAfterDiscount - newTotalPaid);
-        
+
         feeData = {
           ...formData,
           amount_paid: newTotalPaid,
@@ -231,18 +244,21 @@ const Fees = () => {
 
       if (editingFee) {
         // For editing, we need to get the total fee and discount from the existing record
-        const existingFee = fees.find(f => f.id === editingFee.id);
+        const existingFee = fees.find((f) => f.id === editingFee.id);
         const totalFeeFromRecord = existingFee?.total_fee || totalFee;
         const discount = parseFloat(existingFee?.discount || 0);
-        
+
         // Get total paid from all other payments (excluding this one)
-        const otherPayments = fees.filter(f => 
-          f.enrollment_id === existingFee.enrollment_id && f.id !== editingFee.id
+        const otherPayments = fees.filter(
+          (f) => f.enrollment_id === existingFee.enrollment_id && f.id !== editingFee.id
         );
-        const totalPaidFromOthers = otherPayments.reduce((sum, fee) => sum + parseFloat(fee.amount_paid || 0), 0);
+        const totalPaidFromOthers = otherPayments.reduce(
+          (sum, fee) => sum + parseFloat(fee.amount_paid || 0),
+          0
+        );
         const newTotalPaid = totalPaidFromOthers + roundedAmount;
         const remainingFee = Math.max(0, totalFeeFromRecord - discount - newTotalPaid);
-        
+
         const updatePayload = {
           amount_paid: roundedAmount,
           payment_method: formData.payment_method,
@@ -251,12 +267,11 @@ const Fees = () => {
           total_fee: totalFeeFromRecord,
           remaining_fee: remainingFee
         };
-        
+
         console.log('Updating fee payment:', updatePayload);
         await feesAPI.update(editingFee.id, updatePayload);
         toast.success('Fee payment updated successfully');
-      }
-      else if (showPaymentModal && selectedFee) {
+      } else if (showPaymentModal && selectedFee) {
         // Create a new fee row; backend will compute total/remaining/status based on history
         const createPayload = {
           enrollment_id: selectedFee.enrollment_id,
@@ -272,7 +287,7 @@ const Fees = () => {
         await feesAPI.create(feeData);
         toast.success('Fee payment recorded successfully');
       }
-      
+
       setShowModal(false);
       setShowPaymentModal(false);
       setEditingFee(null);
@@ -285,7 +300,7 @@ const Fees = () => {
         payment_method: 'cash',
         notes: ''
       });
-      
+
       // Clear expanded states and refetch data
       setExpandedStudents({});
       setStudentPaymentHistory({});
@@ -298,6 +313,7 @@ const Fees = () => {
 
   const handleEdit = (fee) => {
     setEditingFee(fee);
+    setSelectedCourse(enrollments.find((enrollment) => enrollment.id === fee.enrollment_id) || null);
     setFormData({
       enrollment_id: fee.enrollment_id,
       amount_paid: fee.amount_paid,
@@ -313,7 +329,7 @@ const Fees = () => {
       try {
         await feesAPI.delete(id);
         toast.success('Fee payment deleted successfully');
-        
+
         // Clear expanded states and refetch data
         setExpandedStudents({});
         setStudentPaymentHistory({});
@@ -325,33 +341,27 @@ const Fees = () => {
   };
 
   const handleViewReceipt = (payment) => {
-    if (DEMO_MODE) {
-      navigate('/receipts');
-      return;
-    }
-    if (payment?.id) {
-      window.open(`${API_BASE_URL}/receipts/${payment.id}/pdf`, '_blank');
-    } else {
-      navigate('/receipts');
-    }
+    navigate(payment?.enrollment_id ? `/receipts?enrollment_id=${payment.enrollment_id}` : '/receipts');
   };
 
   const handleViewStudentReceipts = (enrollmentId) => {
-    navigate('/receipts');
+    navigate(`/receipts?enrollment_id=${enrollmentId}`);
   };
 
   const handleAddPayment = (studentSummary) => {
     // Calculate remaining fee accounting for discount
     const discount = parseFloat(studentSummary.discount || 0);
     const remainingFee = Math.max(0, studentSummary.total_fee - discount - studentSummary.total_paid);
-    
+
     if (remainingFee <= 0) {
-      toast.error('Cannot add payment: Student has already paid the full course fee (after discount) or more.');
+      toast.error(
+        'Cannot add payment: Student has already paid the full course fee (after discount) or more.'
+      );
       return;
     }
-    
+
     // Find the enrollment for this student
-    const enrollment = enrollments.find(e => e.id === parseInt(studentSummary.enrollment_id));
+    const enrollment = enrollments.find((e) => e.id === parseInt(studentSummary.enrollment_id));
     setSelectedFee({
       enrollment_id: studentSummary.enrollment_id,
       course_id: enrollment?.course_id,
@@ -374,7 +384,7 @@ const Fees = () => {
   };
 
   const handleEnrollmentChange = (enrollmentId) => {
-    const enrollment = enrollments.find(e => e.id === parseInt(enrollmentId));
+    const enrollment = enrollments.find((e) => e.id === parseInt(enrollmentId));
     setSelectedCourse(enrollment);
     setFormData({ ...formData, enrollment_id: enrollmentId });
   };
@@ -384,9 +394,11 @@ const Fees = () => {
     const totalFee = selectedCourse.course_fee || 0;
     const amountPaid = parseFloat(formData.amount_paid) || 0;
     // Get discount from first fee record if available
-    const firstFee = fees.find(f => f.enrollment_id === parseInt(formData.enrollment_id));
+    const payments = fees.filter((fee) => fee.enrollment_id === Number(formData.enrollment_id));
+    const firstFee = payments[0];
     const discount = parseFloat(firstFee?.discount || 0);
-    return Math.max(0, totalFee - discount - amountPaid);
+    const alreadyPaid = payments.filter((fee) => fee.id !== editingFee?.id).reduce((sum, fee) => sum + Number(fee.amount_paid || 0), 0);
+    return Math.max(0, totalFee - discount - alreadyPaid - amountPaid);
   };
 
   const calculateNewRemainingBalance = () => {
@@ -406,6 +418,16 @@ const Fees = () => {
   };
 
   const studentSummaries = getStudentFeeSummaries();
+  const netFees = studentSummaries.reduce(
+    (sum, student) => sum + Number(student.total_fee || 0) - Number(student.discount || 0),
+    0
+  );
+  const collected = studentSummaries.reduce((sum, student) => sum + student.total_paid, 0);
+  const outstanding = studentSummaries.reduce(
+    (sum, student) => sum + Math.max(0, student.total_fee - student.discount - student.total_paid),
+    0
+  );
+  const collectionRate = netFees > 0 ? Math.min(100, Math.round((collected / netFees) * 100)) : 0;
 
   if (loading) {
     return (
@@ -417,95 +439,138 @@ const Fees = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Fee Management</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage student fee payments and track financial records
-          </p>
+      <PageHeader
+        title="Fee Management"
+        description="Track collections, manage balances, and keep every payment in one place."
+        actions={
+          <>
+            <button type="button" className="btn-secondary gap-2" onClick={() => navigate('/receipts')}>
+              <Receipt className="h-4 w-4" />
+              Fee vouchers
+            </button>
+            <button
+              type="button"
+              className="btn-primary gap-2"
+              onClick={() => {
+                setEditingFee(null);
+                setSelectedCourse(null);
+                setFormData({
+                  enrollment_id: '',
+                  amount_paid: '',
+                  payment_date: new Date().toISOString().split('T')[0],
+                  payment_method: 'cash',
+                  notes: ''
+                });
+                setShowModal(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Record payment
+            </button>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl bg-[#172940] p-5 text-white shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-300">
+              Collected in this view
+            </p>
+            <CreditCard className="h-5 w-5 text-[#e0c275]" />
+          </div>
+          <p className="mt-4 text-2xl font-semibold tracking-tight tabular-nums">{money(collected)}</p>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full rounded-full bg-[#d2b163]" style={{ width: `${collectionRate}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-slate-300">{collectionRate}% of net fees collected</p>
         </div>
-        
+        {[
+          {
+            label: 'Net course fees',
+            value: money(netFees),
+            sub: 'After student discounts',
+            icon: DollarSign,
+            color: 'text-primary-600 bg-primary-50 dark:bg-primary-900/30'
+          },
+          {
+            label: 'Outstanding balance',
+            value: money(outstanding),
+            sub: 'Still to be collected',
+            icon: Calendar,
+            color: 'text-amber-700 bg-amber-50 dark:bg-amber-900/20'
+          },
+          {
+            label: 'Student accounts',
+            value: studentSummaries.length,
+            sub: 'Accounts with payment records',
+            icon: User,
+            color: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-900/20'
+          }
+        ].map(({ label, value, sub, icon: Icon, color }) => (
+          <div key={label} className="card p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-secondary-400">
+                {label}
+              </p>
+              <span className={`rounded-lg p-2 ${color}`}>
+                <Icon className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums text-gray-950 dark:text-white">
+              {value}
+            </p>
+            <p className="mt-4 text-xs text-gray-500 dark:text-secondary-400">{sub}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="stat-card">
-          <div className="flex items-center">
-            <div className="p-3 bg-primary-100 rounded-xl">
-              <DollarSign className="h-6 w-6 text-primary-700" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-semibold text-gray-600">Total Fees</p>
-              <p className="text-2xl font-bold text-gray-900">
-                PKR {studentSummaries.reduce((sum, student) => sum + Math.round(student.total_fee || 0), 0).toLocaleString()}
-              </p>
-            </div>
+      <section className="card overflow-hidden" aria-label="Student fee balances">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-5 dark:border-secondary-800">
+          <div>
+            <h2 className="font-semibold text-gray-950 dark:text-white">Student balances</h2>
+            <p className="mt-1 text-xs text-gray-500 dark:text-secondary-400">
+              Open an account to view its payment history.
+            </p>
           </div>
+          <span className="rounded-full bg-secondary-100 px-3 py-1 text-xs font-medium text-secondary-600 dark:bg-secondary-800 dark:text-secondary-300">
+            {studentSummaries.length} accounts
+          </span>
         </div>
-        <div className="stat-card">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-xl">
-              <CreditCard className="h-6 w-6 text-green-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-semibold text-gray-600">Paid Amount</p>
-              <p className="text-2xl font-bold text-gray-900">
-                PKR {studentSummaries.reduce((sum, student) => sum + Math.round(student.total_paid || 0), 0).toLocaleString()}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="flex items-center">
-            <div className="p-3 bg-orange-100 rounded-xl">
-              <Calendar className="h-6 w-6 text-orange-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-semibold text-gray-600">Remaining</p>
-              <p className="text-2xl font-bold text-gray-900">
-                PKR {studentSummaries.reduce((sum, student) => sum + Math.round(Math.max(0, (student.total_fee - (student.discount || 0) - student.total_paid) || 0)), 0).toLocaleString()}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="flex items-center">
-            <div className="p-3 bg-purple-100 rounded-xl">
-              <User className="h-6 w-6 text-purple-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-semibold text-gray-600">Total Students</p>
-              <p className="text-2xl font-bold text-gray-900">{studentSummaries.length}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white shadow sm:rounded-md p-4">
-        <div className="flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
+        <div className="grid gap-3 border-b border-gray-100 bg-gray-50/60 p-4 dark:border-secondary-800 dark:bg-secondary-800/20 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.8fr)_auto]">
+          <div>
+            <label htmlFor="fee-search" className="sr-only">
+              Search student accounts
+            </label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <input
-                type="text"
+                id="fee-search"
+                type="search"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 pl-10 px-3 py-2"
-                placeholder="Search by student, course, or enrollment..."
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="input-field pl-10"
+                placeholder="Search student, course, or enrollment..."
               />
             </div>
           </div>
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enrollment</label>
+          <div>
+            <label htmlFor="fee-enrollment" className="sr-only">
+              Enrollment
+            </label>
             <select
+              id="fee-enrollment"
               value={selectedEnrollment}
-              onChange={(e) => setSelectedEnrollment(e.target.value)}
-              className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 px-3 py-2"
+              onChange={(e) => {
+                setSelectedEnrollment(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input-field"
             >
-              <option value="">All Enrollments</option>
+              <option value="">All student accounts</option>
               {enrollments.map((enrollment) => (
                 <option key={enrollment.id} value={enrollment.id}>
                   {enrollment.student_name} - {enrollment.course_title}
@@ -513,340 +578,282 @@ const Fees = () => {
               ))}
             </select>
           </div>
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Status</label>
+          <div>
+            <label htmlFor="fee-status" className="sr-only">
+              Payment status
+            </label>
             <select
+              id="fee-status"
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 px-3 py-2"
+              onChange={(e) => {
+                setSelectedStatus(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input-field"
             >
-              <option value="">All Statuses</option>
-              <option value="paid">✓ Paid</option>
-              <option value="partial">⏳ Partial</option>
-              <option value="pending">❌ Pending</option>
+              <option value="">All payment statuses</option>
+              <option value="paid">Fully paid</option>
+              <option value="partial">Partially paid</option>
+              <option value="pending">Pending</option>
             </select>
           </div>
-          <div className="flex items-end">
-            <button
-              onClick={() => {
-                setSearchTerm('');
-                setSelectedEnrollment('');
-                setSelectedStatus('');
-              }}
-              className="btn-secondary px-4 py-2"
-            >
-              Clear Filters
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSearchTerm('');
+              setSelectedEnrollment('');
+              setSelectedStatus('');
+              setCurrentPage(1);
+            }}
+          >
+            Clear
+          </button>
         </div>
-      </div>
-
-      {/* Student Fee Summaries Table */}
-      <div className="card">
         <div className="overflow-x-auto">
-          <table className="w-full table-auto">
+          <table className="w-full whitespace-nowrap text-sm">
             <thead>
-              <tr className="border-b border-gray-200">
-                <th className="table-header text-left w-8"></th>
-                <th className="table-header text-left">Student</th>
-                <th className="table-header text-left">Course</th>
-                <th className="table-header text-left">Enrollment #</th>
-                <th className="table-header text-right">Total Fee</th>
-                <th className="table-header text-right">Paid Amount</th>
-                <th className="table-header text-right">Remaining</th>
-                <th className="table-header text-center">Status</th>
-                <th className="table-header text-center">Actions</th>
+              <tr>
+                <th className="table-header !px-3">Student / enrollment</th>
+                <th className="table-header !px-3">Course</th>
+                <th className="table-header !px-3 text-right">Net fee</th>
+                <th className="table-header !px-3 text-right">Collected</th>
+                <th className="table-header !px-3 text-right">Balance</th>
+                <th className="table-header !px-3">Status</th>
+                <th className="table-header !px-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-secondary-800">
               {loadingFees ? (
                 <tr>
-                  <td colSpan="9" className="px-4 py-8 text-center">
-                    <div className="loading-spinner h-8 w-8 mx-auto"></div>
+                  <td colSpan="7" className="p-12 text-center">
+                    <div className="loading-spinner mx-auto h-8 w-8" />
                   </td>
                 </tr>
               ) : studentSummaries.length > 0 ? (
                 studentSummaries.map((student) => {
                   const isExpanded = expandedStudents[student.enrollment_id];
-                  const discount = parseFloat(student.discount || 0);
-                  const remainingFee = Math.max(0, student.total_fee - discount - student.total_paid);
-                  const paymentStatus = getPaymentStatus(student.total_fee - discount, student.total_paid);
+                  const netFee = student.total_fee - student.discount;
+                  const remaining = Math.max(0, netFee - student.total_paid);
+                  const status = getPaymentStatus(netFee, student.total_paid);
+                  const progress =
+                    netFee > 0 ? Math.min(100, Math.round((student.total_paid / netFee) * 100)) : 100;
                   const history = studentPaymentHistory[student.enrollment_id] || [];
-
                   return (
-                    <>
-                      {/* Student Summary Row */}
-                      <tr key={student.enrollment_id} className="table-row hover:bg-gray-50">
-                        <td className="px-4 py-4">
+                    <Fragment key={student.enrollment_id}>
+                      <tr className="table-row">
+                        <td className="px-5 py-5">
                           <button
-                            onClick={() => toggleStudentExpansion(student.enrollment_id, student.student_name)}
-                            className="text-gray-500 hover:text-gray-700 transition-colors"
+                            type="button"
+                            onClick={() =>
+                              toggleStudentExpansion(student.enrollment_id, student.student_name)
+                            }
+                            aria-expanded={!!isExpanded}
+                            aria-label={`View payment history for ${student.student_name}`}
+                            className="flex items-center gap-3 text-left"
                           >
-                            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 font-semibold text-primary-700 dark:bg-primary-900/30 dark:text-primary-200">
+                              {student.student_name?.[0] || 'S'}
+                            </span>
+                            <span>
+                              <span className="block font-semibold text-gray-950 dark:text-white">
+                                {student.student_name}
+                              </span>
+                              <span className="mt-1 block font-mono text-[11px] text-gray-500 dark:text-secondary-400">
+                                {student.enrollment_number}
+                              </span>
+                            </span>
+                            {isExpanded ? (
+                              <ChevronDown className="ml-1 h-4 w-4 text-gray-400" />
+                            ) : (
+                              <ChevronRight className="ml-1 h-4 w-4 text-gray-400" />
+                            )}
                           </button>
                         </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center">
-                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white font-bold text-sm mr-3">
-                              {student.student_name ? student.student_name[0]?.toUpperCase() : 'S'}
-                            </div>
-                            <div>
-                              <div className="text-sm font-medium text-gray-900">{student.student_name}</div>
-                              <div className="text-sm text-gray-500">{student.student_email}</div>
-                            </div>
-                          </div>
+                        <td className="table-cell !px-3">
+                          <span className="block max-w-[170px] truncate font-medium" title={student.course_title}>{student.course_title}</span>
                         </td>
-                        <td className="px-4 py-4">
-                          <div className="text-sm font-medium text-gray-900">{student.course_title}</div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="text-sm text-gray-600">{student.enrollment_number}</div>
-                        </td>
-                        <td className="px-4 py-4 text-right">
-                          <div className="text-sm font-bold text-gray-900">
-                            Pkr {Math.round(student.total_fee || 0).toLocaleString()}
-                          </div>
+                        <td className="table-cell !px-3 text-right tabular-nums">
+                          <span className="font-medium">{money(netFee)}</span>
                           {student.discount > 0 && (
-                            <div className="text-xs text-green-600 mt-1">
-                              Discount: -PKR {Math.round(student.discount).toLocaleString()}
-                            </div>
+                            <span className="mt-1 block text-[11px] text-emerald-700 dark:text-emerald-400">
+                              {money(student.discount)} discount
+                            </span>
                           )}
                         </td>
-                        <td className="px-4 py-4 text-right">
-                          <div className="text-sm font-bold text-gray-900">
-                            PKR {Math.round(student.total_paid || 0).toLocaleString()}
+                        <td className="table-cell !px-3 text-right tabular-nums">
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            {money(student.total_paid)}
+                          </span>
+                          <div className="ml-auto mt-2 h-1 w-20 overflow-hidden rounded-full bg-gray-100 dark:bg-secondary-800">
+                            <div
+                              className="h-full rounded-full bg-emerald-500"
+                              style={{ width: `${progress}%` }}
+                            />
                           </div>
                         </td>
-                        <td className="px-4 py-4 text-right">
-                          <div className="text-sm font-medium text-gray-900">
-                            PKR {Math.round(remainingFee || 0).toLocaleString()}
-                          </div>
+                        <td
+                          className={`table-cell !px-3 text-right font-semibold tabular-nums ${remaining > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-400'}`}
+                        >
+                          {money(remaining)}
                         </td>
-                        <td className="px-4 py-4 text-center">
-                          <span className={`badge ${
-                            paymentStatus === 'paid' ? 'badge-success' :
-                            paymentStatus === 'partial' ? 'badge-warning' :
-                            'badge-danger'
-                          }`}>
-                            {paymentStatus === 'paid' ? '✓ Paid' :
-                             paymentStatus === 'partial' ? '⏳ Partial' :
-                             '❌ Pending'}
+                        <td className="table-cell !px-3">
+                          <span
+                            className={`badge ${status === 'paid' ? 'badge-success' : status === 'partial' ? 'badge-warning' : 'badge-danger'}`}
+                          >
+                            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current" />
+                            {status === 'paid'
+                              ? 'Fully paid'
+                              : status === 'partial'
+                                ? 'Partial'
+                                : 'Pending'}
                           </span>
                         </td>
-                        <td className="px-4 py-4 text-center">
-                          <div className="flex items-center justify-center space-x-2">
+                        <td className="table-cell !px-3">
+                          <div className="flex justify-end gap-1">
                             <button
+                              type="button"
+                              className="btn-icon text-primary-700 disabled:opacity-30"
                               onClick={() => handleAddPayment(student)}
-                              disabled={remainingFee <= 0}
-                              className={`transition-colors ${
-                                remainingFee <= 0
-                                  ? 'text-gray-400 cursor-not-allowed'
-                                  : 'text-green-600 hover:text-green-800'
-                              }`}
-                              title={remainingFee <= 0 ? 'Student has paid full course fee' : 'Add payment'}
+                              disabled={remaining <= 0}
+                              title="Add payment"
                               aria-label={`Add payment for ${student.student_name}`}
                             >
                               <Plus className="h-4 w-4" />
                             </button>
                             <button
-                              onClick={() => toggleStudentExpansion(student.enrollment_id, student.student_name)}
-                              className="text-primary-700 hover:text-primary-800 transition-colors"
-                              title="View payment history"
-                              aria-label={`View payment history for ${student.student_name}`}
-                            >
-                              <History className="h-4 w-4" />
-                            </button>
-                            <button
+                              type="button"
+                              className="btn-icon"
                               onClick={() => handleViewStudentReceipts(student.enrollment_id)}
-                              className="text-emerald-600 hover:text-emerald-800 transition-colors"
-                              title="View fee receipts"
-                              aria-label={`View fee receipts for ${student.student_name}`}
+                              title="View fee vouchers"
+                              aria-label={`View fee vouchers for ${student.student_name}`}
                             >
                               <Receipt className="h-4 w-4" />
                             </button>
                           </div>
                         </td>
                       </tr>
-
-                      {/* Payment History Row */}
                       {isExpanded && (
                         <tr>
-                          <td colSpan="9" className="px-4 py-4 bg-gray-50">
-                            <div className="ml-8">
-                              <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
-                                <History className="h-4 w-4 mr-2" />
-                                Payment History for {student.student_name}
-                              </h4>
-                              
-                              {/* Payment Summary */}
-                              {history.length > 0 && (
-                                <div className="bg-gray-50 p-3 rounded-lg mb-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                  <div>
-                                    <span className="text-gray-600">Total Fee:</span>
-                                    <span className="font-semibold ml-2">PKR {Math.round(student.total_fee || 0).toLocaleString()}</span>
-                                  </div>
-                                  {student.discount > 0 && (
-                                    <div>
-                                      <span className="text-gray-600">Discount:</span>
-                                      <span className="font-semibold ml-2 text-green-600">-PKR {Math.round(student.discount || 0).toLocaleString()}</span>
-                                    </div>
-                                  )}
-                                  <div>
-                                    <span className="text-gray-600">Total Paid:</span>
-                                    <span className="font-semibold ml-2">PKR {Math.round(student.total_paid || 0).toLocaleString()}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-gray-600">Remaining:</span>
-                                    <span className="font-semibold ml-2">PKR {Math.round(Math.max(0, student.total_fee - (student.discount || 0) - student.total_paid) || 0).toLocaleString()}</span>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {loadingHistory[student.enrollment_id] ? (
-                                <div className="flex justify-center py-4">
-                                  <div className="loading-spinner h-6 w-6"></div>
-                                </div>
-                              ) : history.length > 0 ? (
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-sm">
-                                    <thead>
-                                      <tr className="border-b border-gray-200">
-                                        <th className="text-left py-2 font-medium text-gray-700">Payment Date</th>
-                                        <th className="text-right py-2 font-medium text-gray-700">Amount Paid</th>
-                                        <th className="text-right py-2 font-medium text-gray-700">Total Fee</th>
-                                        <th className="text-right py-2 font-medium text-gray-700">Discount</th>
-                                        <th className="text-right py-2 font-medium text-gray-700">Remaining</th>
-                                        <th className="text-center py-2 font-medium text-gray-700">Method</th>
-                                        <th className="text-center py-2 font-medium text-gray-700">Status</th>
-                                        <th className="text-center py-2 font-medium text-gray-700">Actions</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {history.map((payment) => (
-                                        <tr key={payment.id} className="border-b border-gray-100">
-                                          <td className="py-2 text-gray-600">
-                                            {new Date(payment.payment_date).toLocaleDateString()}
-                                          </td>
-                                          <td className="py-2 text-right font-medium text-gray-900">
-                                            PKR {Math.round(payment.amount_paid || 0).toLocaleString()}
-                                          </td>
-                                          <td className="py-2 text-right text-gray-600">
-                                            PKR {Math.round(payment.total_fee || 0).toLocaleString()}
-                                          </td>
-                                          <td className="py-2 text-right text-green-600 font-medium">
-                                            {payment.discount > 0 ? `-PKR ${Math.round(payment.discount || 0).toLocaleString()}` : '-'}
-                                          </td>
-                                          <td className="py-2 text-right text-gray-600">
-                                            PKR {Math.round(payment.remaining_fee || 0).toLocaleString()}
-                                          </td>
-                                          <td className="py-2 text-center text-gray-600 capitalize">
-                                            {payment.payment_method?.replace('_', ' ')}
-                                          </td>
-                                          <td className="py-2 text-center">
-                                            <span className={`badge ${
-                                              payment.payment_status === 'paid' ? 'badge-success' :
-                                              payment.payment_status === 'partial' ? 'badge-warning' :
-                                              'badge-danger'
-                                            }`}>
-                                              {payment.payment_status === 'paid' ? '✓ Paid' :
-                                               payment.payment_status === 'partial' ? '⏳ Partial' :
-                                               '❌ Pending'}
-                                            </span>
-                                          </td>
-                                          <td className="py-2 text-center">
-                                            <div className="flex items-center justify-center space-x-2">
-                                              <button
-                                                onClick={() => handleEdit(payment)}
-                                                className="text-primary-700 hover:text-primary-800 transition-colors"
-                                                title="Edit payment"
-                                                aria-label={`Edit payment of PKR ${Math.round(payment.amount_paid || 0).toLocaleString()}`}
-                                              >
-                                                <Edit className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                onClick={() => handleDelete(payment.id)}
-                                                className="text-red-600 hover:text-red-800 transition-colors"
-                                                title="Delete payment"
-                                                aria-label={`Delete payment of PKR ${Math.round(payment.amount_paid || 0).toLocaleString()}`}
-                                              >
-                                                <Trash2 className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                onClick={() => handleViewReceipt(payment)}
-                                                className="text-emerald-600 hover:text-emerald-800 transition-colors"
-                                                title="Print / View Receipt"
-                                                aria-label={`Print receipt for payment of PKR ${Math.round(payment.amount_paid || 0).toLocaleString()}`}
-                                              >
-                                                <Receipt className="h-3 w-3" />
-                                              </button>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              ) : (
-                                <div className="text-center py-4 text-gray-500">
-                                  <CreditCard className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-                                  <p>No payment history found</p>
-                                </div>
-                              )}
+                          <td colSpan="7" className="bg-secondary-50/70 px-5 py-5 dark:bg-secondary-800/25">
+                            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-secondary-500">
+                              <History className="h-4 w-4" />
+                              Payment history
                             </div>
+                            {loadingHistory[student.enrollment_id] ? (
+                              <div className="loading-spinner mx-auto h-6 w-6" />
+                            ) : history.length ? (
+                              <table className="w-full text-xs">
+                                <thead>
+                                  <tr className="text-left text-gray-500 dark:text-secondary-400">
+                                    <th className="pb-3 font-medium">Payment date</th>
+                                    <th className="pb-3 font-medium">Method</th>
+                                    <th className="pb-3 text-right font-medium">Amount paid</th>
+                                    <th className="pb-3 text-right font-medium">Manage</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {history.map((payment) => (
+                                    <tr
+                                      key={payment.id}
+                                      className="border-t border-gray-200 dark:border-secondary-700"
+                                    >
+                                      <td className="py-3 text-gray-700 dark:text-secondary-200">
+                                        {documentDate(payment.payment_date)}
+                                      </td>
+                                      <td className="py-3 capitalize text-gray-500 dark:text-secondary-300">
+                                        {payment.payment_method?.replaceAll('_', ' ')}
+                                      </td>
+                                      <td className="py-3 text-right font-semibold tabular-nums text-gray-900 dark:text-white">
+                                        {money(payment.amount_paid)}
+                                      </td>
+                                      <td className="py-2">
+                                        <div className="flex justify-end gap-1">
+                                          <button
+                                            type="button"
+                                            className="btn-icon"
+                                            title="Edit payment"
+                                            onClick={() => handleEdit(payment)}
+                                          >
+                                            <Edit className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="btn-icon"
+                                            title="View voucher"
+                                            onClick={() => handleViewReceipt(payment)}
+                                          >
+                                            <Receipt className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="btn-icon text-red-600"
+                                            title="Delete payment"
+                                            onClick={() => handleDelete(payment.id)}
+                                          >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            ) : (
+                              <p className="py-4 text-sm text-gray-500">No payment history found.</p>
+                            )}
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan="9" className="px-4 py-8 text-center">
-                    <div className="text-gray-500">
-                      <CreditCard className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No fee records found</h3>
-                      <p className="text-gray-500">Get started by adding a new fee payment.</p>
-                    </div>
+                  <td colSpan="7" className="px-5 py-14 text-center">
+                    <CreditCard className="mx-auto mb-3 h-9 w-9 text-gray-300" />
+                    <h3 className="font-semibold text-gray-900 dark:text-white">No fee records found</h3>
+                    <p className="mt-2 text-sm text-gray-500">
+                      Try another filter or record a student's first payment.
+                    </p>
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-700">
-            Showing page {currentPage} of {totalPages}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-gray-100 p-4 dark:border-secondary-800">
+            <span className="text-xs text-gray-500">
+              Page {currentPage} of {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <button
+                className="btn-secondary"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(currentPage - 1)}
+              >
+                Previous
+              </button>
+              <button
+                className="btn-secondary"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(currentPage + 1)}
+              >
+                Next
+              </button>
+            </div>
           </div>
-          <div className="flex space-x-2">
-            <button
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Previous
-            </button>
-            <button
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-              className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </section>
 
       {/* Add/Edit Payment Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-secondary-900 rounded-2xl shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="px-6 py-4 border-b border-gray-200">
               <h3 className="text-lg font-semibold text-gray-900">
-                {editingFee ? "Edit Payment" : "Add Payment"}
+                {editingFee ? 'Edit Payment' : 'Add Payment'}
               </h3>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -855,6 +862,7 @@ const Fees = () => {
                 <label className="table-label mb-2">Enrollment *</label>
                 <select
                   required
+                  disabled={!!editingFee}
                   value={formData.enrollment_id}
                   onChange={(e) => handleEnrollmentChange(e.target.value)}
                   className="input-field"
@@ -876,9 +884,8 @@ const Fees = () => {
                     <strong>Course:</strong> {selectedCourse.course_title}
                   </p>
                   <p className="text-sm text-primary-700">
-                    <strong>Total Fee:</strong> PKR{" "}
-                    {Number(selectedCourse.course_fee || 0)
-                      .toLocaleString("en-PK")}
+                    <strong>Total Fee:</strong> PKR{' '}
+                    {Number(selectedCourse.course_fee || 0).toLocaleString('en-PK')}
                   </p>
                 </div>
               )}
@@ -890,12 +897,12 @@ const Fees = () => {
                   type="number"
                   required
                   inputMode="numeric"
-                  min="0"
+                  min="1"
                   step="1"
                   pattern="\d*"
                   value={formData.amount_paid}
                   onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, "");
+                    const value = e.target.value.replace(/\D/g, '');
                     setFormData({ ...formData, amount_paid: value });
                   }}
                   className="input-field"
@@ -907,9 +914,8 @@ const Fees = () => {
               {selectedCourse && (
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <p className="text-sm text-gray-600">
-                    <strong>Remaining Balance:</strong> PKR{" "}
-                    {Number(Math.round(calculateRemainingBalance() || 0))
-                      .toLocaleString("en-PK")}
+                    <strong>Remaining Balance:</strong> PKR{' '}
+                    {Number(Math.round(calculateRemainingBalance() || 0)).toLocaleString('en-PK')}
                   </p>
                 </div>
               )}
@@ -921,9 +927,7 @@ const Fees = () => {
                   type="date"
                   required
                   value={formData.payment_date}
-                  onChange={(e) =>
-                    setFormData({ ...formData, payment_date: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, payment_date: e.target.value })}
                   className="input-field"
                 />
               </div>
@@ -934,9 +938,7 @@ const Fees = () => {
                 <select
                   required
                   value={formData.payment_method}
-                  onChange={(e) =>
-                    setFormData({ ...formData, payment_method: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })}
                   className="input-field"
                 >
                   <option value="cash">Cash</option>
@@ -952,9 +954,7 @@ const Fees = () => {
                 <label className="table-label mb-2">Notes</label>
                 <textarea
                   value={formData.notes}
-                  onChange={(e) =>
-                    setFormData({ ...formData, notes: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   className="input-field"
                   rows={3}
                   placeholder="Additional notes..."
@@ -975,7 +975,7 @@ const Fees = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn-primary">
-                  {editingFee ? "Update Payment" : "Add Payment"}
+                  {editingFee ? 'Update Payment' : 'Add Payment'}
                 </button>
               </div>
             </form>
@@ -986,7 +986,7 @@ const Fees = () => {
       {/* Additional Payment Modal */}
       {showPaymentModal && selectedFee && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-secondary-900 rounded-2xl shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="px-6 py-4 border-b border-gray-200">
               <h3 className="text-lg font-semibold text-gray-900">Add Additional Payment</h3>
             </div>
@@ -1008,13 +1008,16 @@ const Fees = () => {
                   </p>
                 )}
                 <p className="text-sm text-primary-700">
-                  <strong>Amount After Discount:</strong> PKR {Math.round((selectedFee.total_fee || 0) - (selectedFee.discount || 0)).toLocaleString()}
+                  <strong>Amount After Discount:</strong> PKR{' '}
+                  {Math.round((selectedFee.total_fee || 0) - (selectedFee.discount || 0)).toLocaleString()}
                 </p>
                 <p className="text-sm text-primary-700">
-                  <strong>Already Paid:</strong> PKR {Math.round(selectedFee.amount_paid || 0).toLocaleString()}
+                  <strong>Already Paid:</strong> PKR{' '}
+                  {Math.round(selectedFee.amount_paid || 0).toLocaleString()}
                 </p>
                 <p className="text-sm text-primary-700">
-                  <strong>Current Remaining:</strong> PKR {Math.round(selectedFee.remaining_fee || 0).toLocaleString()}
+                  <strong>Current Remaining:</strong> PKR{' '}
+                  {Math.round(selectedFee.remaining_fee || 0).toLocaleString()}
                 </p>
               </div>
 
@@ -1024,7 +1027,7 @@ const Fees = () => {
                   type="number"
                   required
                   step="1"
-                  min="0"
+                  min="1"
                   value={formData.amount_paid}
                   onChange={(e) => setFormData({ ...formData, amount_paid: e.target.value })}
                   className="input-field"
@@ -1034,7 +1037,8 @@ const Fees = () => {
 
               <div className="bg-gray-50 p-3 rounded-lg">
                 <p className="text-sm text-gray-600">
-                  <strong>New Remaining Balance:</strong> PKR {Math.round(calculateNewRemainingBalance()).toLocaleString()}
+                  <strong>New Remaining Balance:</strong> PKR{' '}
+                  {Math.round(calculateNewRemainingBalance()).toLocaleString()}
                 </p>
               </div>
 

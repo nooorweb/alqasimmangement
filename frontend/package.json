@@ -8,7 +8,7 @@
     "build": "vite build",
     "dev:demo": "vite --mode demo",
     "build:demo": "vite build --mode demo",
-    "test:demo": "node --test tests/demo.test.js",
+    "test:demo": "node --test tests/demo.test.js tests/documents.test.js",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },

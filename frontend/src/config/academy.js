@@ -1,4 +1,4 @@
-import academyConfig from './academy.json';
+import academyConfig from './academy.json' with { type: 'json' };
 
 export const getAcademyById = (academyId = academyConfig.activeAcademyId) => {
   const academy = academyConfig.academies[academyId];

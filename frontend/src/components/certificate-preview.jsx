@@ -1,5 +1,6 @@
 "use client";
 import { API_BASE_URL, DEMO_MODE } from '../lib/api';
+import { CERTIFICATE_SIZE, CERTIFICATE_TEMPLATE_URL, certificateFields } from '../lib/documents';
 
 const CertificatePreview = ({ data }) => {
   if (!data) {
@@ -10,16 +11,19 @@ const CertificatePreview = ({ data }) => {
 
   if (DEMO_MODE) {
     return (
-      <div className="mx-auto max-w-3xl border-8 border-double border-primary-300 bg-white p-8 text-center text-gray-900 sm:p-12">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary-700">Demo sample · Not an official certificate</p>
-        <h2 className="mt-6 text-3xl font-bold">Certificate of Completion</h2>
-        <p className="mt-8">Presented to</p>
-        <p className="mt-3 text-3xl font-semibold text-primary-700">{student_name}</p>
-        <p className="mt-2 text-sm text-gray-500">Guardian: {father_name}</p>
-        <p className="mt-6">For completing the sample course</p>
-        <p className="mt-3 text-xl font-semibold">{course_title}</p>
-        <p className="mt-8 text-sm">{certificate_number} · {new Date(issued_date).toLocaleDateString()}</p>
-      </div>
+      <figure className="mx-auto max-w-xl">
+        <div className="relative overflow-hidden bg-white shadow-lg" style={{ aspectRatio: '2480 / 3508', containerType: 'inline-size', fontFamily: 'Arial, sans-serif' }}>
+          <img src={CERTIFICATE_TEMPLATE_URL} alt="Global Academy original course completion certificate" className="absolute inset-0 h-full w-full" />
+          {certificateFields(data).map(field => (
+            <span key={field.key} className="absolute whitespace-nowrap text-[#172940]" style={{
+              left: `${field.x / CERTIFICATE_SIZE.width * 100}%`, top: `${(field.y - field.size * 0.8) / CERTIFICATE_SIZE.height * 100}%`,
+              width: `${field.width / CERTIFICATE_SIZE.width * 100}%`, fontSize: `${Math.min(field.size, field.width / Math.max(1, String(field.text || '').length * 0.65)) / CERTIFICATE_SIZE.width * 100}cqw`,
+              lineHeight: 1, fontWeight: field.bold ? 700 : 400, textAlign: field.align || 'left',
+            }}>{field.text}</span>
+          ))}
+        </div>
+        <figcaption className="mt-3 text-center text-xs text-gray-500">Original academy certificate design · Fictional student details for client preview</figcaption>
+      </figure>
     );
   }
 

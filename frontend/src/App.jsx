@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { ArrowRight, Award, ExternalLink, Eye, EyeOff, GraduationCap, Lock, ShieldCheck, User, Wallet } from 'lucide-react';
 import Layout from './components/Layout';
 import { api, clearApiCache, PREVIEW_MODE } from './api';
 import { previewUser } from './preview';
@@ -37,26 +38,88 @@ export default function App() {
   </Routes></Layout>;
 }
 function Login({ onLogin }) {
-  const [error,setError] = useState(''),[errors,setErrors] = useState({}),[busy,setBusy] = useState(false);
+  const [error,setError] = useState(''),[errors,setErrors] = useState({}),[busy,setBusy] = useState(false),[showPassword,setShowPassword] = useState(false);
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError(''); setErrors({});
     try { onLogin(await api('auth/login',{method:'POST',publicRequest:true,body:Object.fromEntries(new FormData(event.currentTarget))})); }
     catch(cause) { setError(cause.message); setErrors(cause.fields || {}); }
     finally { setBusy(false); }
   }
-  return <main className="login-page"><section className="login-panel"><img src={import.meta.env.BASE_URL + 'logo.png'} width="180" height="120" alt="Al Qasim Institute Bannu"/><h1>Welcome back.</h1><p>Sign in to manage courses, admissions and fees.</p><Alert error={error}/><form onSubmit={submit}>
-    <Field label="Username or email address" name="username" type="text" autoComplete="username" required errors={errors}/>
-    <Field label="Password" name="password" type="password" autoComplete="current-password" required errors={errors}/>
-    <FormActions busy={busy} label="Sign in"/>
-  </form><p className="help">Contact the academy administrator if you need an account.</p></section><div className="login-note">
-    <img className="login-note-bg" src={import.meta.env.BASE_URL + 'login-campus.webp'} alt="" aria-hidden="true"/>
-    <div className="login-note-scrim" aria-hidden="true"/>
-    <span className="login-note-badge">Al Qasim Institute · Bannu City</span>
-    <div className="login-note-content">
-      <h2>Skills &amp; Technology.<br/>Career Excellence.</h2>
-      <p>Staff portal for admissions, student records, fee billing, and verified certificates.<br/>Hinjal Gate, Bannu City</p>
-    </div>
-  </div></main>;
+  const websiteUrl = import.meta.env.VITE_WEBSITE_URL || 'https://alqasiminstitute.com.pk';
+  return <main className="login-page">
+    <section className="login-hero" aria-label="Al Qasim Institute overview">
+      <img className="login-hero-bg" src={import.meta.env.BASE_URL + 'login-campus.webp'} alt="" aria-hidden="true"/>
+      <div className="login-hero-scrim" aria-hidden="true"/>
+      <div className="login-hero-top">
+        <span className="login-hero-badge">Al Qasim Institute · Bannu City</span>
+        <a className="login-hero-link" href={websiteUrl} target="_blank" rel="noreferrer">Public Website <ExternalLink size={14} aria-hidden="true"/></a>
+      </div>
+      <div className="login-hero-body">
+        <h2>Empowering Youth with Global Skills.</h2>
+        <p>Central administration hub for admissions, student records, fee billing, and QR-verified certificates.</p>
+        <div className="login-highlights">
+          <div className="login-highlight-card">
+            <GraduationCap size={18} aria-hidden="true"/>
+            <strong>8 Active Programs</strong>
+            <span>IT, Safety &amp; Languages</span>
+          </div>
+          <div className="login-highlight-card">
+            <Award size={18} aria-hidden="true"/>
+            <strong>QR Certificates</strong>
+            <span>Instant Online Verification</span>
+          </div>
+          <div className="login-highlight-card">
+            <Wallet size={18} aria-hidden="true"/>
+            <strong>Unified Billing</strong>
+            <span>Vouchers &amp; Receipts</span>
+          </div>
+        </div>
+      </div>
+      <div className="login-hero-footer">
+        <span>Hinjal Gate, Ameer Niazi Street, Bannu City</span>
+        <span className="login-hero-trust"><ShieldCheck size={15} aria-hidden="true"/> Secured Staff Access</span>
+      </div>
+    </section>
+
+    <section className="login-form-side">
+      <div className="login-card">
+        <div className="login-card-brand">
+          <img src={import.meta.env.BASE_URL + 'logo.png'} width="64" height="64" alt="Al Qasim Institute Bannu"/>
+          <div>
+            <span className="login-eyebrow">Admin Portal</span>
+            <h1>Welcome back</h1>
+          </div>
+        </div>
+        <p className="login-card-subtitle">Sign in with your administrator credentials to continue.</p>
+        <Alert error={error}/>
+        <form onSubmit={submit} className="login-form">
+          <label className="field">
+            <span>Username or email address</span>
+            <div className="login-input-wrap">
+              <User size={17} className="login-input-icon" aria-hidden="true"/>
+              <input name="username" type="text" autoComplete="username" placeholder="admin" required aria-invalid={Boolean(errors.username)} disabled={busy}/>
+            </div>
+            {errors.username && <span className="field-error">{errors.username[0]}</span>}
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <div className="login-input-wrap">
+              <Lock size={17} className="login-input-icon" aria-hidden="true"/>
+              <input name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required aria-invalid={Boolean(errors.password)} disabled={busy}/>
+              <button type="button" className="password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} disabled={busy}>
+                {showPassword ? <EyeOff size={17} aria-hidden="true"/> : <Eye size={17} aria-hidden="true"/>}
+              </button>
+            </div>
+            {errors.password && <span className="field-error">{errors.password[0]}</span>}
+          </label>
+          <button type="submit" className="login-submit" disabled={busy}>
+            {busy ? 'Signing in…' : <><span>Sign in to Dashboard</span><ArrowRight size={17} aria-hidden="true"/></>}
+          </button>
+        </form>
+        <p className="login-card-footer">Need an administrator account? Contact the Al Qasim Institute office.</p>
+      </div>
+    </section>
+  </main>;
 }
 function Dashboard() {
   const courses = useRecords('courses'), students = useRecords('students'), enrollments = useRecords('enrollments');

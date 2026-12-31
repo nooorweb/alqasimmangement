@@ -48,7 +48,15 @@ function Login({ onLogin }) {
     <Field label="Username or email address" name="username" type="text" autoComplete="username" required errors={errors}/>
     <Field label="Password" name="password" type="password" autoComplete="current-password" required errors={errors}/>
     <FormActions busy={busy} label="Sign in"/>
-  </form><p className="help">Contact the academy administrator if you need an account.</p></section><div className="login-note"><h2>Skills & Technology.<br/>Career Excellence.</h2><p>Al Qasim Institute<br/>Hinjal Gate, Bannu City</p></div></main>;
+  </form><p className="help">Contact the academy administrator if you need an account.</p></section><div className="login-note">
+    <img className="login-note-bg" src={import.meta.env.BASE_URL + 'login-campus.webp'} alt="" aria-hidden="true"/>
+    <div className="login-note-scrim" aria-hidden="true"/>
+    <span className="login-note-badge">Al Qasim Institute · Bannu City</span>
+    <div className="login-note-content">
+      <h2>Skills &amp; Technology.<br/>Career Excellence.</h2>
+      <p>Staff portal for admissions, student records, fee billing, and verified certificates.<br/>Hinjal Gate, Bannu City</p>
+    </div>
+  </div></main>;
 }
 function Dashboard() {
   const courses = useRecords('courses'), students = useRecords('students'), enrollments = useRecords('enrollments');

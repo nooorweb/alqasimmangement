@@ -1,0 +1,90 @@
+[
+  {
+    "name": "PRACTICAL SAFETY TRAINING COURSE",
+    "slug": "practical-safety-training-course",
+    "duration": "45 Days",
+    "fee": "12000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Internationally recognized Safety Courses – NEBOSH, IOSH, OSHA, Fire Safety, First Aid, Risk Assessment, and HSE Diploma."
+  },
+  {
+    "name": "Diploma in Information Technology (DIT)",
+    "slug": "diploma-in-information-technology-dit",
+    "duration": "12 Months",
+    "fee": "18000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Complete IT skills for career success: MS Office, Graphics, Networking, Database Management, and Web Development."
+  },
+  {
+    "name": "Professional Computer Skills Course",
+    "slug": "professional-computer-skills-course",
+    "duration": "3 Months",
+    "fee": "8000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Typing mastery, MS Word formatting, Excel formulas, PowerPoint slides, Internet & Email usage, and modern office tools."
+  },
+  {
+    "name": "Graphic Designing",
+    "slug": "graphic-designing",
+    "duration": "3 Months",
+    "fee": "20000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Turn creativity into professional designs with modern graphic design software and branding principles."
+  },
+  {
+    "name": "Web Designing & Development",
+    "slug": "web-designing-and-development",
+    "duration": "3 Months",
+    "fee": "30000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Design and develop modern, responsive, professional websites with latest front-end and back-end web technologies."
+  },
+  {
+    "name": "English Speaking Proficiency Course",
+    "slug": "english-speaking-proficiency-course",
+    "duration": "3 Months",
+    "fee": "15000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Advanced Grammar, Public Speaking, Business & Interview English, and IELTS exam preparation."
+  },
+  {
+    "name": "Global Rigger Training Course",
+    "slug": "global-rigger-training-course",
+    "duration": "35 Days",
+    "fee": "20000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Master rigging standards, sling loading, heavy crane protocols, and international safety certifications for Gulf jobs."
+  },
+  {
+    "name": "CIT 2.0 International",
+    "slug": "cit-2-0-international",
+    "duration": "6 Months",
+    "fee": "28000",
+    "admission_fee": "0",
+    "billing_basis": "package",
+    "mode": "physical",
+    "is_active": true,
+    "description": "Internationally registered Certificate in Information Technology covering computing fundamentals, AI tools, and Canva design."
+  }
+]

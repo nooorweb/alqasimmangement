@@ -50,7 +50,6 @@ if ! mysqldump --defaults-extra-file="$defaults_file" --single-transaction --qui
     exit 1
 fi
 
-mapfile -t old_backups < <(find "$backup_dir" -maxdepth 1 -type f -name 'alqasim-*.sql.gz' -printf '%T@ %p\n' | sort -nr | awk 'NR > 14 {sub(/^[^ ]+ /, ""); print}')
-for old_backup in "${old_backups[@]}"; do
+find "$backup_dir" -maxdepth 1 -type f -name 'alqasim-*.sql.gz' -printf '%T@ %p\n' | sort -nr | awk 'NR > 14 {sub(/^[^ ]+ /, ""); print}' | while IFS= read -r old_backup; do
     rm -f -- "$old_backup"
 done

@@ -1,0 +1,52 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'scripts/cpanel-php84.htaccess'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: production-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check deployment scripts
+        run: |
+          bash -n backend/deploy.sh
+          bash -n backend/sync.sh
+      - name: Publish only backend files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin backend-deploy || true
+          deploy_dir="$RUNNER_TEMP/backend-deploy"
+          if git show-ref --verify --quiet refs/remotes/origin/backend-deploy; then
+            git worktree add --detach "$deploy_dir" origin/backend-deploy
+            git -C "$deploy_dir" rm -r --ignore-unmatch . >/dev/null
+          else
+            git worktree add --orphan -b backend-deploy "$deploy_dir"
+          fi
+          git archive HEAD:backend | tar -x -C "$deploy_dir"
+          cat scripts/cpanel-php84.htaccess >> "$deploy_dir/public/.htaccess"
+          git -C "$deploy_dir" add -A
+          if ! git -C "$deploy_dir" diff --cached --quiet; then
+            git -C "$deploy_dir" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Deploy backend from $GITHUB_SHA"
+          fi
+          git -C "$deploy_dir" push origin HEAD:backend-deploy
+      - name: Backend branch ready for hosting
+        run: echo 'Backend-only branch published. The cPanel cron job applies it and runs pending migrations; check ~/alqasim-deploy.log for production status.'
